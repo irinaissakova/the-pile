@@ -132,6 +132,18 @@ h1 em{color:var(--accent);font-style:normal}
 .hint{font-size:.75rem;color:var(--ink2);line-height:1.5;margin-top:8px}
 .statsbar{display:flex;gap:14px;padding:6px 18px 0;font-size:.74rem;color:var(--ink2)}
 .statsbar b{color:var(--ink)}
+/* shelves (horizontal scroll) */
+.shelfhead{display:flex;align-items:baseline;justify-content:space-between;margin:16px 6px 8px}
+.shelfhead .sh-t{font-family:ui-serif,"New York",Georgia,serif;font-size:1.1rem;font-weight:700}
+.shelfhead .sh-n{font-size:.74rem;color:var(--ink2)}
+.shelf{
+  display:flex;gap:10px;overflow-x:auto;padding:2px 4px 14px;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.shelf::-webkit-scrollbar{display:none}
+.shelf .card{flex:0 0 252px;scroll-snap-align:start;margin-bottom:0;display:flex;flex-direction:column}
+.shelf .card .t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.shelf .card .actions{margin-top:auto;padding-top:10px}
 .toast{
   position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
   padding:10px 18px;border-radius:999px;font-size:.85rem;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;
@@ -160,6 +172,7 @@ h1 em{color:var(--accent);font-style:normal}
   <button class="chip" id="chipQueue" onclick="setView('queue')">To Read</button>
   <button class="chip sage" id="chipDone" onclick="setView('done')">Read ✓</button>
   <button class="chip" id="chipOffline" onclick="toggleOffline()">📥 Offline only</button>
+  <button class="chip" id="chipLayout" onclick="toggleLayout()">☰</button>
 </div>
 <div class="statsbar" id="stats"></div>
 
@@ -272,23 +285,42 @@ const SEED_BOOKS = [
 ["B008R2K5L2","Dark Star Safari","Theroux, Paul"]
 ];
 const SEED_VIDS = [
-["OOPganyUinE","She built a Claude shopping assistant to stop buying cheap junk","How I AI","36:57",["AI","Claude"]],
-["IREnr4I89Ho","Claude Fable 5 — is this Mythos model worth the wait?","How I AI","",["AI","Claude"]],
-["Lvk_VZOppIY","Codex for data science","OpenAI","",["AI","data"]],
-["IEYU-CgLo3E","Codex for Finance: Faster Reports, Dashboards, and Decisions","OpenAI","",["AI","finance"]],
-["76ABuBGX4IY","OpenAI's CFO Presents the Future of Finance","OpenAI","",["AI","finance"]],
-["2ey7znf8SI0","Create campaign concepts and assets with Codex","OpenAI","1:43",["AI","marketing"]],
-["maU_bAlucv8","5 Career Questions Your Old Playbook Can't Answer","The Skip","1:08:28",["career"]],
-["0umrMuUClC4","Bill Maris: How Google Could Crush AI Competitors, Why Small Funds Win","All-In Podcast","28:42",["AI","VC"]],
-["0y28p0jqPro","Senators Fetterman & McCormick: Bipartisanship, Money in DC","All-In Podcast","43:23",["politics"]],
-["xTO1aQ_m44I","Dan Dreyfus: The Next AI Bottleneck is Copper","All-In Podcast","",["AI","markets"]],
-["vKhh82Y0l0E","Our AI Future: From Abundance to Apocalypse","Stanford GSB","",["AI"]],
-["2zLk8Kg25XA","Greece's Comeback: PM Kyriakos Mitsotakis","Hoover Institution","",["politics","Europe"]],
-["TiQhreNT37c","Why Homosexuals are Drawn to the Religious Life — Jeff Kripal","Johnathan Bi","1:25:22",["philosophy"]],
-["Wzmzwc7dwbE","The Guardian's 100 Best Novels: A Battle of the Lists","Екатерина Шульман","27:08",["books","culture"]],
-["dSsfYGNS20w","C.G. Jung and Nietzsche's Zarathustra — Paul Bishop","jungianLaura","1:11:52",["philosophy","psychology"]],
-["GbkTEpjtGwE","Art Berman: \"Hormuz Is Gone\" — The Oil Shock That Changes Everything","Wealthion","",["markets","energy"]],
-["XnTrl2kbIgM","Why the Dollar Still Rules — Brent Johnson","The Real Investment Show","44:40",["markets"]]
+["DPe_srf0GlI","Head of ChatGPT & Codex: agents for normal people are HERE","Silicon Valley Girl","31:08",["AI","OpenAI"]],
+["Uvl-tRga98g","Designing with Claude: From prompt to production","Claude (Anthropic)","28:00",["AI","Claude","design"]],
+["MFQIKbr1IEo","Is It Negligent Not to Use a Billion Tokens a Day? — Ryan Lopopolo, OpenAI","AI Native Dev","55:29",["AI","OpenAI"]],
+["1NtS2KdnDok","OpenAI on OpenAI: Stacie Faggioli, Business Finance Officer","OpenAI","18:33",["AI","finance"]],
+["igO8iyca2_g","Running an AI-native engineering org","Claude (Anthropic)","28:38",["AI","Claude","engineering"]],
+["j1IOG8WoW1A","The OpenAI PM Who Helped Grow ChatGPT to 900M Users Demos His Setup","Aakash Gupta","1:07:07",["AI","PM","OpenAI"]],
+["BD3vLtWhT5A","The most rational take on AI you'll hear this year","Lenny's Podcast","1:19:51",["AI"]],
+["8suwvrF0Lv0","I got an inside look at how OpenAI PMs ship code","Aakash Gupta","1:14:46",["AI","PM","OpenAI"]],
+["sGBljKRhfD4","YOU are SOFT DRAMATIC if you have…","Aly Art","4:45",["style","Kibbe"]],
+["MSVpMP6UzCM","Kibbe Soft Dramatic Image Identity | Style Profile & Wardrobe","My Authentic Style","50:35",["style","Kibbe"]],
+["aklWugn5KNA","Kibbe SOFT DRAMATIC | Their physicality and essence","Style by Sophia","12:15",["style","Kibbe"]],
+["4D3hDmGhFhA","AI predictions: Job markets, Codex beats Claude, death of org charts","Lenny's Podcast","1:34:07",["AI","career"]],
+["DL-pUGcfrf4","The AI PM Skill That Gets You Instant Job Offers — Aparna, Arize AI","Aakash Gupta","1:19:32",["AI","PM"]],
+["0rZ3QAHZdgw","Soft Dramatic VS other \"BODY TYPES\"","Aly Art","20:04",["style","Kibbe"]],
+["_nZP6GGTDTw","Spring Fashion Trends for the Soft Dramatic","Thembi's View","11:41",["style","Kibbe"]],
+["gACn_42ucCM","Kibbe Soft Dramatic — Am I One? Let's Try Some Outfits!","Vicki Louise","24:18",["style","Kibbe"]],
+["EVLDY_3K7zE","Tall & Curvy? How to dress your body type | Soft Dramatic Style","Mylene Amelie","14:27",["style","Kibbe"]],
+["RNkUOJq_CEA","Soft Dramatic Kibbe Archetype DEEP DIVE | Dos & Don'ts","The Style Nerd","4:52",["style","Kibbe"]],
+["ksfHQLmV-Fg","Personal Finance in ChatGPT","OpenAI","0:53",["AI","finance"]],
+["ECkHTfvf2e8","Create and edit presentations faster in PowerPoint","OpenAI","1:52",["AI"]],
+["Raa3qjEBvKE","The Most Important New Skill for PMs in 2026: AI Evals Masterclass","Aakash Gupta & HelloPM","1:04:00",["AI","PM"]],
+["S-T12Z-8Tbo","Was anything good released at Google I/O 2026?","How I AI","33:53",["AI"]],
+["ARaYPnTTYuQ","10 Job-Search Rules That Just Broke","The Skip","59:22",["career"]],
+["bITUsUsrxjM","Complete Course: Claude for PMs (Cowork + Code + Dispatch)","Aakash Gupta","1:32:42",["AI","Claude","PM"]],
+["bBS93A0BeNI","Greg Brockman: Why Human Attention Is the New Bottleneck","Sequoia Capital","28:27",["AI","OpenAI"]],
+["Lbml7IuGJYw","Getting started with Claude Cowork","Claude (Anthropic)","4:17",["AI","Claude"]],
+["uH39OZ-KnkY","How to turn your company into AI builders | John Kim (Sendbird)","How I AI","42:20",["AI"]],
+["cl5Oudk3Hjo","How to Actually Use Claude Design Like a Pro (Real Use Cases)","Ben AI","16:47",["AI","Claude","design"]],
+["mCO-D3pkviM","AI era skills: Why cultivating agency matters more than job titles","Lenny's Podcast","1:27:23",["AI","career"]],
+["W0AH-8OVKgw","Pablo Schmoller e Letícia Castro — Lambada","ARIEL & LETÍCIA LAMBADA","3:20",["dance"]],
+["FDjrDeIZAk4","Daniela Amodei (Anthropic President): Building AI the Right Way","Stanford GSB","48:20",["AI","Anthropic"]],
+["ARKgugG1P3Y","Tall and Curvy? Ultimate Soft Dramatic shopping guide — Spring/Summer","Mylene Amelie","21:44",["style","Kibbe"]],
+["RaBw5SRjWLE","Stop Applying to AI PM Jobs Until You Watch This Safety & Ethics Mock","Aakash Gupta","38:17",["AI","PM"]],
+["5pssn-MygSw","Why Influencer Fashion Doesn't Work in Real Life","Mademoiselle Spends","20:35",["style"]],
+["2RD3FP5iWJY","5 steps to generate consistent brand images with Midjourney","How I AI","49:50",["AI","design"]],
+["PplmzlgE0kg","How Anthropic's product team moves faster than anyone else | Cat Wu","Lenny's Podcast","1:25:35",["AI","Anthropic","PM"]]
 ];
 const SEED_ARTICLES = [
 ["Machines of Loving Grace","Dario Amodei (Anthropic)","https://www.darioamodei.com/essay/machines-of-loving-grace",["AI","essay"]],
@@ -314,9 +346,10 @@ const KEY='lapile.v1';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
 if(!S || !Array.isArray(S.items)){
-  S = {items:seedItems(), rules:DEFAULT_RULES, view:'queue', tab:'all', offlineOnly:false};
+  S = {items:seedItems(), rules:DEFAULT_RULES, view:'queue', tab:'all', offlineOnly:false, layout:'shelves'};
   persist();
 }
+if(!S.layout) S.layout='shelves';
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
 /* ---------- scoring ---------- */
@@ -344,6 +377,8 @@ function render(){
   document.getElementById('chipQueue').classList.toggle('on', S.view==='queue');
   document.getElementById('chipDone').classList.toggle('on', S.view==='done');
   document.getElementById('chipOffline').classList.toggle('on', !!S.offlineOnly);
+  const lb = document.getElementById('chipLayout');
+  lb.textContent = S.layout==='shelves' ? '☰ List' : '⇆ Shelves';
 
   const q = document.getElementById('q').value.toLowerCase().trim();
   let items = S.items.filter(it=>
@@ -367,8 +402,20 @@ function render(){
       'The pile is empty. Tap + to add something.'}</div>`;
     return;
   }
-  el.innerHTML = items.map(card).join('');
+  if(S.layout==='shelves'){
+    const TYPE_LABEL = {podcast:'🎙 Podcasts', article:'📰 Articles', book:'📖 Books'};
+    const order = ['podcast','article','book'].filter(t=>S.tab==='all'||S.tab===t);
+    el.innerHTML = order.map(t=>{
+      const group = items.filter(i=>i.type===t);
+      if(!group.length) return '';
+      return `<div class="shelfhead"><span class="sh-t">${TYPE_LABEL[t]}</span><span class="sh-n">${group.length}</span></div>
+        <div class="shelf">${group.map(card).join('')}</div>`;
+    }).join('');
+  } else {
+    el.innerHTML = items.map(card).join('');
+  }
 }
+function toggleLayout(){ S.layout = S.layout==='shelves' ? 'list' : 'shelves'; persist(); render(); }
 function esc(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function glyphFor(t){ return t==='article'?'📰':t==='book'?'📖':'🎙'; }
 function linkFor(it){
