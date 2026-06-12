@@ -1,0 +1,13 @@
+{
+  "name": "The Pile",
+  "short_name": "The Pile",
+  "description": "Articles, books & podcasts queue",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6ee",
+  "theme_color": "#faf6ee",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

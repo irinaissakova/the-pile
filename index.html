@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>The Pile</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="The Pile">
+<meta name="theme-color" content="#faf6ee">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --paper:#faf6ee; --card:#fffdf7; --ink:#2b2418; --ink2:#7a6f5d;
+  --line:#e8e0d0; --accent:#c2511f; --accent-soft:#f6e3d8;
+  --sage:#6f7d5c; --sage-soft:#eef0e4; --gold:#b88a2e; --gold-soft:#f5ecd6;
+  --blue:#3d5a80; --blue-soft:#e3eaf2;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--paper); color:var(--ink);
+  max-width:520px; margin:0 auto; min-height:100vh;
+  padding-bottom:90px;
+}
+.serif{font-family:ui-serif,"New York",Georgia,"Times New Roman",serif}
+header{
+  padding:calc(env(safe-area-inset-top) + 18px) 18px 6px;
+  position:sticky; top:0; background:linear-gradient(var(--paper) 85%,rgba(250,246,238,0)); z-index:20;
+}
+.masthead{display:flex;align-items:baseline;justify-content:space-between}
+h1{font-family:ui-serif,"New York",Georgia,serif;font-weight:700;font-size:1.9rem;letter-spacing:-.02em}
+h1 em{color:var(--accent);font-style:normal}
+.tagline{font-size:.72rem;color:var(--ink2);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font-size:1rem;color:var(--ink);cursor:pointer}
+.topbtns{display:flex;gap:8px}
+/* search */
+.search{margin:12px 18px 0;display:flex;gap:8px}
+.search input{
+  flex:1;border:1px solid var(--line);background:var(--card);border-radius:11px;
+  padding:9px 13px;font-size:.95rem;color:var(--ink);outline:none;
+}
+.search input:focus{border-color:var(--accent)}
+/* tabs */
+.tabs{display:flex;gap:6px;padding:12px 18px 4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  border:1px solid var(--line);background:var(--card);color:var(--ink2);
+  border-radius:999px;padding:7px 14px;font-size:.85rem;white-space:nowrap;cursor:pointer;font-weight:500;
+}
+.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.subrow{display:flex;gap:6px;padding:8px 18px 4px;align-items:center;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:transparent;color:var(--ink2);
+  border-radius:999px;padding:5px 12px;font-size:.78rem;cursor:pointer;font-weight:500;
+}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.chip.sage.on{background:var(--sage-soft);border-color:var(--sage);color:var(--sage)}
+/* list */
+#list{padding:10px 14px}
+.daterow{font-size:.72rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.1em;margin:14px 6px 6px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px 14px;margin-bottom:10px;position:relative;transition:opacity .25s;
+}
+.card.read{background:transparent;border-style:dashed;opacity:.62}
+.card.read .t{color:var(--ink2)}
+.card.read .t::after{content:" ✓";color:var(--sage)}
+.cardtop{display:flex;gap:10px;align-items:flex-start}
+.glyph{
+  width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:1.05rem;flex-shrink:0;margin-top:2px;
+}
+.glyph.article{background:var(--blue-soft)}
+.glyph.book{background:var(--gold-soft)}
+.glyph.podcast{background:var(--accent-soft)}
+.t{font-family:ui-serif,"New York",Georgia,serif;font-size:1.02rem;font-weight:600;line-height:1.3}
+.meta{font-size:.8rem;color:var(--ink2);margin-top:3px;line-height:1.4}
+.badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:.68rem;padding:3px 8px;border-radius:6px;background:var(--paper);border:1px solid var(--line);color:var(--ink2);font-weight:500}
+.badge.off{background:var(--sage-soft);color:var(--sage);border-color:transparent}
+.badge.hot{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
+.badge.pin{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.badge.low{opacity:.7}
+.actions{display:flex;gap:6px;margin-top:10px}
+.act{
+  flex:1;border:1px solid var(--line);background:var(--paper);border-radius:9px;
+  padding:8px 0;font-size:.8rem;color:var(--ink);cursor:pointer;font-weight:500;text-align:center;text-decoration:none;
+}
+.act.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.act.done{color:var(--sage)}
+.empty{text-align:center;color:var(--ink2);padding:50px 30px;font-size:.9rem;line-height:1.6}
+.empty .big{font-size:2rem;display:block;margin-bottom:10px}
+/* fab */
+.fab{
+  position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);right:max(18px,calc(50% - 242px));
+  width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;border:none;
+  font-size:1.7rem;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(194,81,31,.35);z-index:30;
+}
+/* sheets */
+.overlay{position:fixed;inset:0;background:rgba(43,36,24,.4);z-index:40;display:none}
+.overlay.open{display:block}
+.sheet{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(105%);bottom:0;width:100%;max-width:520px;
+  background:var(--paper);border-radius:22px 22px 0 0;z-index:50;padding:20px 20px calc(env(safe-area-inset-bottom) + 24px);
+  transition:transform .28s cubic-bezier(.32,.72,.27,1);max-height:88vh;overflow-y:auto;
+}
+.sheet.open{transform:translateX(-50%) translateY(0)}
+.sheet h2{font-family:ui-serif,"New York",Georgia,serif;font-size:1.3rem;margin-bottom:14px}
+.sheet label{display:block;font-size:.75rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;margin:13px 0 5px;font-weight:600}
+.sheet input[type=text],.sheet input[type=url],.sheet textarea,.sheet select{
+  width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;
+  padding:11px 12px;font-size:.95rem;color:var(--ink);outline:none;font-family:inherit;
+}
+.sheet textarea{min-height:110px;font-size:.8rem}
+.segs{display:flex;gap:6px}
+.seg{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 0;text-align:center;font-size:.85rem;cursor:pointer;color:var(--ink2)}
+.seg.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bigbtn{width:100%;margin-top:18px;background:var(--accent);color:#fff;border:none;border-radius:12px;padding:14px;font-size:1rem;font-weight:600;cursor:pointer}
+.ghostbtn{width:100%;margin-top:10px;background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:.9rem;cursor:pointer}
+.rule{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.rule .kw{flex:1;font-size:.9rem;font-weight:500}
+.rule .b{font-size:.85rem;color:var(--accent);font-weight:600}
+.rule .x{border:none;background:none;color:var(--ink2);font-size:1.05rem;cursor:pointer;padding:2px 6px}
+.rulerow{display:flex;gap:8px;margin-top:6px}
+.rulerow input{flex:1}
+.rulerow input.num{flex:0 0 76px}
+.hint{font-size:.75rem;color:var(--ink2);line-height:1.5;margin-top:8px}
+.statsbar{display:flex;gap:14px;padding:6px 18px 0;font-size:.74rem;color:var(--ink2)}
+.statsbar b{color:var(--ink)}
+.toast{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 18px;border-radius:999px;font-size:.85rem;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;
+}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <div>
+      <h1>The <em>Pile</em></h1>
+      <div class="tagline">articles · books · podcasts</div>
+    </div>
+    <div class="topbtns">
+      <button class="iconbtn" onclick="openSheet('rulesSheet')" title="Priority rules">⚖️</button>
+      <button class="iconbtn" onclick="openSheet('dataSheet')" title="Import / export">⇅</button>
+    </div>
+  </div>
+</header>
+
+<div class="search"><input id="q" type="text" placeholder="Search the pile…" oninput="render()"></div>
+
+<div class="tabs" id="tabs"></div>
+<div class="subrow">
+  <button class="chip" id="chipQueue" onclick="setView('queue')">To Read</button>
+  <button class="chip sage" id="chipDone" onclick="setView('done')">Read ✓</button>
+  <button class="chip" id="chipOffline" onclick="toggleOffline()">📥 Offline only</button>
+</div>
+<div class="statsbar" id="stats"></div>
+
+<div id="list"></div>
+
+<button class="fab" onclick="openAdd()">+</button>
+
+<div class="overlay" id="overlay" onclick="closeSheets()"></div>
+
+<!-- Add / edit sheet -->
+<div class="sheet" id="addSheet">
+  <h2 id="addTitle">Add to the pile</h2>
+  <label>Type</label>
+  <div class="segs" id="typeSegs">
+    <div class="seg" data-v="article" onclick="pickType('article')">📰 Article</div>
+    <div class="seg" data-v="book" onclick="pickType('book')">📖 Book</div>
+    <div class="seg" data-v="podcast" onclick="pickType('podcast')">🎙 Podcast</div>
+  </div>
+  <label>Title</label><input type="text" id="fTitle" placeholder="Title">
+  <label>Author / channel / source</label><input type="text" id="fSource" placeholder="e.g. Anthropic, Lenny's Podcast">
+  <label>Link (URL — or Kindle ASIN for books)</label><input type="url" id="fUrl" placeholder="https://…  or  B0XXXXXXXX">
+  <label>Tags (comma-separated)</label><input type="text" id="fTags" placeholder="AI, product, France">
+  <label>Priority override</label>
+  <div class="segs" id="prioSegs">
+    <div class="seg" data-v="1" onclick="pickPrio(1)">⬆︎ High</div>
+    <div class="seg" data-v="0" onclick="pickPrio(0)">Auto</div>
+    <div class="seg" data-v="-1" onclick="pickPrio(-1)">⬇︎ Low</div>
+  </div>
+  <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:.9rem;color:var(--ink);cursor:pointer">
+    <input type="checkbox" id="fOffline" style="width:18px;height:18px"> Saved offline (Kindle download / YouTube download)
+  </label>
+  <button class="bigbtn" onclick="saveItem()">Save</button>
+  <button class="ghostbtn" id="deleteBtn" style="display:none;color:#b3402a" onclick="deleteItem()">Delete</button>
+</div>
+
+<!-- Rules sheet -->
+<div class="sheet" id="rulesSheet">
+  <h2>Priority rules</h2>
+  <p class="hint">New and existing items are scored by these rules (keyword matched against title, source and tags). Higher score floats to the top. Manual ⬆︎/⬇︎ overrides always win. Items also gain a little urgency the longer they sit unread.</p>
+  <div id="ruleList" style="margin-top:14px"></div>
+  <div class="rulerow">
+    <input type="text" id="rKw" placeholder="keyword e.g. anthropic">
+    <input type="text" class="num" id="rBoost" placeholder="+pts" inputmode="numeric">
+  </div>
+  <button class="bigbtn" onclick="addRule()">Add rule</button>
+</div>
+
+<!-- Data sheet -->
+<div class="sheet" id="dataSheet">
+  <h2>Import / export</h2>
+  <p class="hint">Ask Claude to rescan your Kindle &amp; YouTube, paste the snippet it gives you below, and tap Import — new items merge in without duplicates. Export copies everything for backup.</p>
+  <label>Paste import snippet</label>
+  <textarea id="importBox" placeholder='[{"type":"podcast","title":"…","source":"…","url":"…"}]'></textarea>
+  <button class="bigbtn" onclick="doImport()">Import</button>
+  <button class="ghostbtn" onclick="doExport()">Copy full backup to clipboard</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- seed data (scanned 11 Jun 2026 from Irina's Kindle + YouTube) ---------- */
+const SEED_BOOKS = [
+["B08QGMTFNW","The Wandering Earth","Liu, Cixin"],
+["B00LD1ORBI","Come as You Are","Nagoski, Emily"],
+["B004KPLWI0","Getting Off: A Woman's Guide","Waxman, Jamye"],
+["B07V5KKSZT","The Ballad of Songbirds and Snakes","Collins, Suzanne"],
+["B07ZV8BM2S","Decode and Conquer: Answers to PM Interviews","Lin, Lewis C."],
+["B07J1GS873","Stealing the Corner Office","Reid, Brendan"],
+["B076NXRXKP","Frenemies: The Epic Disruption of the Ad Business","Auletta, Ken"],
+["B007679QTG","Sex at Dawn","Ryan, Christopher; Jetha, Cacilda"],
+["B01FTEWIBK","Grin and Beard It (Winston Brothers 2)","Reid, Penny"],
+["B01KY7OSKG","The Heart of Loneliness","Katz, Rabbi Marc"],
+["B01HAGVW3K","Man Candy (After We Fall 1)","Harlow, Melanie"],
+["B019YZVHUI","The Prince","Machiavelli, Nicolo"],
+["B0197SJP2O","Wired for Dating","Tatkin, Stan"],
+["B00CO7FL24","Love Sense","Johnson, Dr. Sue"],
+["B006HY0PH6","Wired for Love","Tatkin, Stan"],
+["B01E2H3M1A","Hard to Fall","Valentine, Marquita"],
+["B010GTEQ9K","The CEO (Millionaire Malones 2)","Purman, Victoria"],
+["B005NC0MGW","Letters from a Stoic","Seneca"],
+["B011JEG8BA","Delicate Ink (Montgomery Ink 1)","Ryan, Carrie Ann"],
+["B00XIHMD2K","Truth or Beard (Winston Brothers 1)","Reid, Penny"],
+["B00KFZCAAI","Owned by the Playboy","Blue, Jayne"],
+["B00ASP8XNS","Knowing His Secret","Falls, K.C."],
+["B00UESOPYA","Petite Confessions","Lesage, Vicki"],
+["B01ERTXXDK","Unbelievable","Harper, Callie"],
+["B01AAZ1JB8","Dirty Sexy Inked","Phillips, Carly; Wilde, Erika"],
+["B00SBZFHYA","About That Fling","Fenske, Tawna"],
+["B00SBZFIFS","The CEO Buys In (Wager of Hearts 1)","Herkness, Nancy"],
+["B00NPD3WC2","No Ordinary Billionaire (Sinclairs 1)","Scott, J. S."],
+["B01LXKF3TR","Playboy Pilot","Ward, Penelope; Keeland, Vi"],
+["B01AS4I3GU","The Baller","Keeland, Vi"],
+["B014005B72","Cocky Bastard","Ward, Penelope; Keeland, Vi"],
+["B01IMFDR9A","Bossman","Keeland, Vi"],
+["B004IYITJ8","The Last Letter from Your Lover","Moyes, Jojo"],
+["B00X2ZW8FK","Getting (More of) What You Want","Neale, Margaret A.; Lys, Thomas Z."],
+["B002XYFUC4","The Marne, 1914","Herwig, Holger H."],
+["B0010O927W","The How of Happiness","Lyubomirsky, Sonja"],
+["B00AEBEUT2","The Widow Waltz","Koslow, Sally"],
+["B0024CEZR6","The 48 Laws of Power","Greene, Robert"],
+["B00L9B7IKE","The Girl on the Train","Hawkins, Paula"],
+["B004JN1DBO","Self-Compassion","Neff, Kristin"],
+["B0080K3G4O","The Antidote: Happiness for People Who Can't Stand Positive Thinking","Burkeman, Oliver"],
+["B00OZ0TMYG","Modern Romance","Ansari, Aziz; Klinenberg, Eric"],
+["B00BK0RICW","It's Okay to Sleep with Him on the First Date","Wilser, Jeff; Syrtash, Andrea"],
+["B0049H9AVU","Attached: The New Science of Adult Attachment","Levine, Amir; Heller, Rachel"],
+["B007UH4H6Y","Travels","Crichton, Michael"],
+["B00DFM6P90","Murderers in Mausoleums","Tayler, Jeffrey"],
+["B00DFM6OVO","Angry Wind","Tayler, Jeffrey"],
+["B008R2K5L2","Dark Star Safari","Theroux, Paul"]
+];
+const SEED_VIDS = [
+["OOPganyUinE","She built a Claude shopping assistant to stop buying cheap junk","How I AI","36:57",["AI","Claude"]],
+["IREnr4I89Ho","Claude Fable 5 — is this Mythos model worth the wait?","How I AI","",["AI","Claude"]],
+["Lvk_VZOppIY","Codex for data science","OpenAI","",["AI","data"]],
+["IEYU-CgLo3E","Codex for Finance: Faster Reports, Dashboards, and Decisions","OpenAI","",["AI","finance"]],
+["76ABuBGX4IY","OpenAI's CFO Presents the Future of Finance","OpenAI","",["AI","finance"]],
+["2ey7znf8SI0","Create campaign concepts and assets with Codex","OpenAI","1:43",["AI","marketing"]],
+["maU_bAlucv8","5 Career Questions Your Old Playbook Can't Answer","The Skip","1:08:28",["career"]],
+["0umrMuUClC4","Bill Maris: How Google Could Crush AI Competitors, Why Small Funds Win","All-In Podcast","28:42",["AI","VC"]],
+["0y28p0jqPro","Senators Fetterman & McCormick: Bipartisanship, Money in DC","All-In Podcast","43:23",["politics"]],
+["xTO1aQ_m44I","Dan Dreyfus: The Next AI Bottleneck is Copper","All-In Podcast","",["AI","markets"]],
+["vKhh82Y0l0E","Our AI Future: From Abundance to Apocalypse","Stanford GSB","",["AI"]],
+["2zLk8Kg25XA","Greece's Comeback: PM Kyriakos Mitsotakis","Hoover Institution","",["politics","Europe"]],
+["TiQhreNT37c","Why Homosexuals are Drawn to the Religious Life — Jeff Kripal","Johnathan Bi","1:25:22",["philosophy"]],
+["Wzmzwc7dwbE","The Guardian's 100 Best Novels: A Battle of the Lists","Екатерина Шульман","27:08",["books","culture"]],
+["dSsfYGNS20w","C.G. Jung and Nietzsche's Zarathustra — Paul Bishop","jungianLaura","1:11:52",["philosophy","psychology"]],
+["GbkTEpjtGwE","Art Berman: \"Hormuz Is Gone\" — The Oil Shock That Changes Everything","Wealthion","",["markets","energy"]],
+["XnTrl2kbIgM","Why the Dollar Still Rules — Brent Johnson","The Real Investment Show","44:40",["markets"]]
+];
+const SEED_ARTICLES = [
+["Machines of Loving Grace","Dario Amodei (Anthropic)","https://www.darioamodei.com/essay/machines-of-loving-grace",["AI","essay"]],
+["Building Effective Agents","Anthropic Engineering","https://www.anthropic.com/research/building-effective-agents",["AI","agents"]],
+["The Anthropic Economic Index","Anthropic","https://www.anthropic.com/economic-index",["AI","economics"]]
+];
+
+function seedItems(){
+  const now = Date.now(); let i = 0;
+  const out = [];
+  SEED_BOOKS.forEach(b=>out.push({id:'bk'+b[0],type:'book',title:b[1],source:b[2],url:'',asin:b[0],dur:'',tags:[],added:now-(i++*60000),read:false,offline:true,prio:0}));
+  SEED_VIDS.forEach(v=>out.push({id:'yt'+v[0],type:'podcast',title:v[1],source:v[2],url:'https://www.youtube.com/watch?v='+v[0],asin:'',dur:v[3],tags:v[4],added:now-(i++*60000),read:false,offline:false,prio:0}));
+  SEED_ARTICLES.forEach(a=>out.push({id:'ar'+a[2].slice(-12).replace(/\W/g,''),type:'article',title:a[0],source:a[1],url:a[2],asin:'',dur:'',tags:a[3],added:now-(i++*60000),read:false,offline:false,prio:0}));
+  return out;
+}
+const DEFAULT_RULES = [
+  {kw:'anthropic',boost:40},{kw:'openai',boost:40},{kw:'claude',boost:25},
+  {kw:'codex',boost:15},{kw:'ai',boost:15},{kw:'lenny',boost:15},{kw:'the skip',boost:10}
+];
+
+/* ---------- state ---------- */
+const KEY='lapile.v1';
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+if(!S || !Array.isArray(S.items)){
+  S = {items:seedItems(), rules:DEFAULT_RULES, view:'queue', tab:'all', offlineOnly:false};
+  persist();
+}
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ---------- scoring ---------- */
+function score(it){
+  let s = 0;
+  const hay = (it.title+' '+it.source+' '+(it.tags||[]).join(' ')).toLowerCase();
+  for(const r of S.rules){
+    const kw = r.kw.toLowerCase().trim();
+    if(!kw) continue;
+    const re = new RegExp('(^|[^a-z0-9])'+kw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)','i');
+    if(re.test(hay)) s += Number(r.boost)||0;
+  }
+  const weeks = (Date.now()-it.added)/6048e5;
+  s += Math.min(10, Math.round(weeks*2)); // gentle aging boost
+  return s;
+}
+function sortKey(it){ return (it.prio*1000) + score(it); }
+
+/* ---------- render ---------- */
+const TABS = [['all','All'],['article','📰 Articles'],['book','📖 Books'],['podcast','🎙 Podcasts']];
+function render(){
+  // tabs
+  document.getElementById('tabs').innerHTML = TABS.map(t=>
+    `<button class="tab ${S.tab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('');
+  document.getElementById('chipQueue').classList.toggle('on', S.view==='queue');
+  document.getElementById('chipDone').classList.toggle('on', S.view==='done');
+  document.getElementById('chipOffline').classList.toggle('on', !!S.offlineOnly);
+
+  const q = document.getElementById('q').value.toLowerCase().trim();
+  let items = S.items.filter(it=>
+    (S.tab==='all' || it.type===S.tab) &&
+    (S.view==='done' ? it.read : !it.read) &&
+    (!S.offlineOnly || it.offline) &&
+    (!q || (it.title+' '+it.source+' '+(it.tags||[]).join(' ')).toLowerCase().includes(q))
+  );
+  items.sort((a,b)=> sortKey(b)-sortKey(a) || b.added-a.added);
+
+  const queue = S.items.filter(i=>!i.read), done = S.items.filter(i=>i.read);
+  const offN = queue.filter(i=>i.offline).length;
+  document.getElementById('stats').innerHTML =
+    `<span><b>${queue.length}</b> in the pile</span><span><b>${offN}</b> available offline</span><span><b>${done.length}</b> finished</span>`;
+
+  const el = document.getElementById('list');
+  if(!items.length){
+    el.innerHTML = `<div class="empty"><span class="big">${S.view==='done'?'🌱':'🥐'}</span>${
+      S.view==='done' ? 'Nothing finished here yet.' :
+      S.offlineOnly ? 'Nothing saved offline in this view.<br>Toggle 📥 off, or mark items as downloaded.' :
+      'The pile is empty. Tap + to add something.'}</div>`;
+    return;
+  }
+  el.innerHTML = items.map(card).join('');
+}
+function esc(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function glyphFor(t){ return t==='article'?'📰':t==='book'?'📖':'🎙'; }
+function linkFor(it){
+  if(it.type==='book' && it.asin) return 'kindle://book?action=open&asin='+it.asin;
+  if(it.url) return it.url;
+  return '';
+}
+function openLabel(it){
+  if(it.type==='book') return 'Open in Kindle';
+  if(it.type==='podcast') return 'Open in YouTube';
+  return 'Open';
+}
+function card(it){
+  const sc = score(it);
+  const link = linkFor(it);
+  return `<div class="card ${it.read?'read':''}">
+    <div class="cardtop">
+      <div class="glyph ${it.type}">${glyphFor(it.type)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="t">${esc(it.title)}</div>
+        <div class="meta">${esc(it.source)}${it.dur?' · '+esc(it.dur):''}</div>
+        <div class="badges">
+          ${it.prio===1?'<span class="badge pin">⬆︎ priority</span>':''}
+          ${it.prio===-1?'<span class="badge low">⬇︎ someday</span>':''}
+          ${sc>=40&&it.prio===0?'<span class="badge hot">★ '+sc+'</span>':(it.prio===0&&sc>0?'<span class="badge">'+sc+' pts</span>':'')}
+          ${it.offline?'<span class="badge off">📥 offline</span>':''}
+          ${(it.tags||[]).map(t=>'<span class="badge">'+esc(t)+'</span>').join('')}
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      ${link?`<a class="act primary" href="${esc(link)}" target="_blank" rel="noopener">${openLabel(it)}</a>`:''}
+      <button class="act done" onclick="toggleRead('${it.id}')">${it.read?'↺ Unread':'✓ Done'}</button>
+      <button class="act" onclick="cyclePrio('${it.id}')">${it.prio===1?'⬆︎':it.prio===-1?'⬇︎':'⇅'}</button>
+      <button class="act" onclick="openEdit('${it.id}')">···</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- interactions ---------- */
+function setTab(t){ S.tab=t; persist(); render(); }
+function setView(v){ S.view=v; persist(); render(); }
+function toggleOffline(){ S.offlineOnly=!S.offlineOnly; persist(); render(); }
+function toggleRead(id){
+  const it = S.items.find(i=>i.id===id); if(!it) return;
+  it.read=!it.read; it.readAt=it.read?Date.now():null; persist(); render();
+  toast(it.read?'Marked as read ✓':'Back in the pile');
+}
+function cyclePrio(id){
+  const it = S.items.find(i=>i.id===id); if(!it) return;
+  it.prio = it.prio===0?1:it.prio===1?-1:0; persist(); render();
+}
+
+/* ---------- sheets ---------- */
+let editingId=null, fType='article', fPrio=0;
+function openSheet(id){ closeSheets(); document.getElementById('overlay').classList.add('open'); document.getElementById(id).classList.add('open'); if(id==='rulesSheet') renderRules(); }
+function closeSheets(){ document.getElementById('overlay').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); editingId=null; }
+function openAdd(){
+  editingId=null; fType='article'; fPrio=0;
+  document.getElementById('addTitle').textContent='Add to the pile';
+  ['fTitle','fSource','fUrl','fTags'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('fOffline').checked=false;
+  document.getElementById('deleteBtn').style.display='none';
+  paintSegs(); openSheet('addSheet');
+}
+function openEdit(id){
+  const it = S.items.find(i=>i.id===id); if(!it) return;
+  editingId=id; fType=it.type; fPrio=it.prio;
+  document.getElementById('addTitle').textContent='Edit item';
+  document.getElementById('fTitle').value=it.title;
+  document.getElementById('fSource').value=it.source;
+  document.getElementById('fUrl').value=it.asin||it.url;
+  document.getElementById('fTags').value=(it.tags||[]).join(', ');
+  document.getElementById('fOffline').checked=!!it.offline;
+  document.getElementById('deleteBtn').style.display='block';
+  paintSegs(); openSheet('addSheet');
+}
+function pickType(t){ fType=t; paintSegs(); }
+function pickPrio(p){ fPrio=p; paintSegs(); }
+function paintSegs(){
+  document.querySelectorAll('#typeSegs .seg').forEach(s=>s.classList.toggle('on', s.dataset.v===fType));
+  document.querySelectorAll('#prioSegs .seg').forEach(s=>s.classList.toggle('on', Number(s.dataset.v)===fPrio));
+}
+function saveItem(){
+  const title = document.getElementById('fTitle').value.trim();
+  if(!title){ toast('Needs a title'); return; }
+  const raw = document.getElementById('fUrl').value.trim();
+  const isAsin = /^B[0-9A-Z]{9}$/.test(raw);
+  const fields = {
+    type:fType, title, source:document.getElementById('fSource').value.trim(),
+    url:isAsin?'':raw, asin:isAsin?raw:'',
+    tags:document.getElementById('fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    offline:document.getElementById('fOffline').checked, prio:fPrio
+  };
+  // auto-extract youtube id → canonical link
+  const yt = raw.match(/(?:youtu\.be\/|v=)([\w-]{11})/);
+  if(yt) fields.url = 'https://www.youtube.com/watch?v='+yt[1];
+  if(editingId){
+    Object.assign(S.items.find(i=>i.id===editingId), fields);
+    toast('Updated');
+  } else {
+    S.items.unshift({id:'m'+Date.now(), added:Date.now(), read:false, dur:'', ...fields});
+    toast('Added to the pile');
+  }
+  persist(); closeSheets(); render();
+}
+function deleteItem(){
+  if(!editingId) return;
+  S.items = S.items.filter(i=>i.id!==editingId);
+  persist(); closeSheets(); render(); toast('Deleted');
+}
+
+/* ---------- rules ---------- */
+function renderRules(){
+  document.getElementById('ruleList').innerHTML = S.rules.map((r,i)=>
+    `<div class="rule"><span class="kw">${esc(r.kw)}</span><span class="b">+${r.boost}</span>
+     <button class="x" onclick="delRule(${i})">✕</button></div>`).join('') ||
+    '<p class="hint">No rules yet.</p>';
+}
+function addRule(){
+  const kw = document.getElementById('rKw').value.trim();
+  const b = parseInt(document.getElementById('rBoost').value,10);
+  if(!kw || isNaN(b)){ toast('Keyword + points needed'); return; }
+  S.rules.push({kw, boost:b}); persist();
+  document.getElementById('rKw').value=''; document.getElementById('rBoost').value='';
+  renderRules(); render(); toast('Rule added');
+}
+function delRule(i){ S.rules.splice(i,1); persist(); renderRules(); render(); }
+
+/* ---------- import / export ---------- */
+function doImport(){
+  let arr;
+  try { arr = JSON.parse(document.getElementById('importBox').value); } catch(e){ toast('Invalid JSON'); return; }
+  if(!Array.isArray(arr)){ toast('Expected a JSON array'); return; }
+  let added=0;
+  for(const raw of arr){
+    if(!raw || !raw.title) continue;
+    const id = raw.id || (raw.asin?'bk'+raw.asin : raw.url?'u'+raw.url.slice(-16).replace(/\W/g,'') : 'm'+Math.random().toString(36).slice(2));
+    if(S.items.some(i=>i.id===id || (i.title===raw.title && i.source===(raw.source||'')))) continue;
+    S.items.unshift({
+      id, type:['article','book','podcast'].includes(raw.type)?raw.type:'article',
+      title:String(raw.title), source:String(raw.source||''), url:String(raw.url||''),
+      asin:String(raw.asin||''), dur:String(raw.dur||''), tags:Array.isArray(raw.tags)?raw.tags:[],
+      added:Date.now(), read:false, offline:!!raw.offline, prio:0
+    });
+    added++;
+  }
+  persist(); render(); closeSheets();
+  toast(added+' new item'+(added===1?'':'s')+' imported');
+}
+function doExport(){
+  const txt = JSON.stringify(S.items, null, 1);
+  navigator.clipboard.writeText(txt).then(()=>toast('Backup copied to clipboard'))
+    .catch(()=>{ document.getElementById('importBox').value=txt; toast('Copied into the box below'); });
+}
+
+/* ---------- toast & sw ---------- */
+let toastT;
+function toast(m){
+  const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1800);
+}
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+render();
+</script>
+</body>
+</html>
