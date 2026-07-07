@@ -149,6 +149,11 @@ h1 em{color:var(--accent);font-style:normal}
   padding:10px 18px;border-radius:999px;font-size:.85rem;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;
 }
 .toast.show{opacity:1}
+.search{position:relative}
+.search .clear{position:absolute;right:26px;top:50%;transform:translateY(-50%);border:none;background:none;color:var(--ink2);font-size:1rem;cursor:pointer;padding:4px;display:none}
+.search .clear.show{display:block}
+.badge.tap{cursor:pointer;background:var(--blue-soft);color:var(--blue);border-color:transparent;font-weight:600}
+.syncline{font-size:.7rem;color:var(--ink2);padding:2px 18px 0}
 </style>
 </head>
 <body>
@@ -165,7 +170,11 @@ h1 em{color:var(--accent);font-style:normal}
   </div>
 </header>
 
-<div class="search"><input id="q" type="text" placeholder="Search the pile…" oninput="render()"></div>
+<div class="search">
+  <input id="q" type="text" placeholder="Search the pile…" oninput="onSearchInput()">
+  <button class="clear" id="qClear" onclick="clearSearch()">✕</button>
+</div>
+<div class="syncline" id="syncline"></div>
 
 <div class="tabs" id="tabs"></div>
 <div class="subrow">
@@ -194,6 +203,11 @@ h1 em{color:var(--accent);font-style:normal}
   <label>Title</label><input type="text" id="fTitle" placeholder="Title">
   <label>Author / channel / source</label><input type="text" id="fSource" placeholder="e.g. Anthropic, Lenny's Podcast">
   <label>Link (URL — or Kindle ASIN for books)</label><input type="url" id="fUrl" placeholder="https://…  or  B0XXXXXXXX">
+  <div id="physicalRow" style="display:none">
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;font-size:.9rem;color:var(--ink);cursor:pointer;margin-top:12px">
+      <input type="checkbox" id="fPhysical" style="width:18px;height:18px" onchange="paintSegs()"> Physical copy (no Kindle edition)
+    </label>
+  </div>
   <label>Tags (comma-separated)</label><input type="text" id="fTags" placeholder="AI, product, France">
   <label>Priority override</label>
   <div class="segs" id="prioSegs">
@@ -331,7 +345,7 @@ const SEED_ARTICLES = [
 function seedItems(){
   const now = Date.now(); let i = 0;
   const out = [];
-  SEED_BOOKS.forEach(b=>out.push({id:'bk'+b[0],type:'book',title:b[1],source:b[2],url:'',asin:b[0],dur:'',tags:[],added:now-(i++*60000),read:false,offline:true,prio:0}));
+  SEED_BOOKS.forEach(b=>out.push({id:'bk'+b[0],type:'book',title:b[1],source:b[2],url:'',asin:b[0],dur:'',tags:[],added:now-(i++*60000),read:false,offline:true,physical:false,prio:0}));
   SEED_VIDS.forEach(v=>out.push({id:'yt'+v[0],type:'podcast',title:v[1],source:v[2],url:'https://www.youtube.com/watch?v='+v[0],asin:'',dur:v[3],tags:v[4],added:now-(i++*60000),read:false,offline:false,prio:0}));
   SEED_ARTICLES.forEach(a=>out.push({id:'ar'+a[2].slice(-12).replace(/\W/g,''),type:'article',title:a[0],source:a[1],url:a[2],asin:'',dur:'',tags:a[3],added:now-(i++*60000),read:false,offline:false,prio:0}));
   return out;
@@ -346,11 +360,22 @@ const KEY='lapile.v1';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
 if(!S || !Array.isArray(S.items)){
-  S = {items:seedItems(), rules:DEFAULT_RULES, view:'queue', tab:'all', offlineOnly:false, layout:'shelves'};
+  S = {items:seedItems(), rules:DEFAULT_RULES, view:'queue', tab:'all', offlineOnly:false, layout:'shelves', lastSync:Date.now()};
   persist();
 }
 if(!S.layout) S.layout='shelves';
+if(!S.lastSync) S.lastSync = Date.now();
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function timeAgo(ts){
+  if(!ts) return 'never';
+  const m = Math.floor((Date.now()-ts)/60000);
+  if(m<1) return 'just now';
+  if(m<60) return m+'m ago';
+  const h = Math.floor(m/60);
+  if(h<24) return h+'h ago';
+  const d = Math.floor(h/24);
+  return d+'d ago';
+}
 
 /* ---------- scoring ---------- */
 function score(it){
@@ -379,18 +404,21 @@ function render(){
   document.getElementById('chipOffline').classList.toggle('on', !!S.offlineOnly);
   const lb = document.getElementById('chipLayout');
   lb.textContent = S.layout==='shelves' ? '☰ List' : '⇆ Shelves';
+  document.getElementById('syncline').textContent = 'Last synced ' + timeAgo(S.lastSync);
 
   const q = document.getElementById('q').value.toLowerCase().trim();
+  document.getElementById('qClear').classList.toggle('show', !!q);
+  const avail = it => it.offline || (it.type==='book' && it.physical);
   let items = S.items.filter(it=>
     (S.tab==='all' || it.type===S.tab) &&
     (S.view==='done' ? it.read : !it.read) &&
-    (!S.offlineOnly || it.offline) &&
+    (!S.offlineOnly || avail(it)) &&
     (!q || (it.title+' '+it.source+' '+(it.tags||[]).join(' ')).toLowerCase().includes(q))
   );
   items.sort((a,b)=> sortKey(b)-sortKey(a) || b.added-a.added);
 
   const queue = S.items.filter(i=>!i.read), done = S.items.filter(i=>i.read);
-  const offN = queue.filter(i=>i.offline).length;
+  const offN = queue.filter(avail).length;
   document.getElementById('stats').innerHTML =
     `<span><b>${queue.length}</b> in the pile</span><span><b>${offN}</b> available offline</span><span><b>${done.length}</b> finished</span>`;
 
@@ -441,7 +469,7 @@ function card(it){
           ${it.prio===1?'<span class="badge pin">⬆︎ priority</span>':''}
           ${it.prio===-1?'<span class="badge low">⬇︎ someday</span>':''}
           ${sc>=40&&it.prio===0?'<span class="badge hot">★ '+sc+'</span>':(it.prio===0&&sc>0?'<span class="badge">'+sc+' pts</span>':'')}
-          ${it.offline?'<span class="badge off">📥 offline</span>':''}
+          ${it.type==='book'&&it.physical?'<span class="badge off">📕 physical copy</span>':it.offline?'<span class="badge off tap" onclick="toggleOfflineFlag(\'${it.id}\',event)">📥 offline</span>':'<span class="badge tap" onclick="toggleOfflineFlag(\'${it.id}\',event)">📶 mark saved</span>'}
           ${(it.tags||[]).map(t=>'<span class="badge">'+esc(t)+'</span>').join('')}
         </div>
       </div>
@@ -468,6 +496,14 @@ function cyclePrio(id){
   const it = S.items.find(i=>i.id===id); if(!it) return;
   it.prio = it.prio===0?1:it.prio===1?-1:0; persist(); render();
 }
+function toggleOfflineFlag(id, ev){
+  if(ev) ev.stopPropagation();
+  const it = S.items.find(i=>i.id===id); if(!it) return;
+  it.offline = !it.offline; persist(); render();
+  toast(it.offline?'Marked saved offline 📥':'Unmarked offline');
+}
+function onSearchInput(){ document.getElementById('qClear').classList.toggle('show', !!document.getElementById('q').value); render(); }
+function clearSearch(){ document.getElementById('q').value=''; render(); }
 
 /* ---------- sheets ---------- */
 let editingId=null, fType='article', fPrio=0;
@@ -478,6 +514,7 @@ function openAdd(){
   document.getElementById('addTitle').textContent='Add to the pile';
   ['fTitle','fSource','fUrl','fTags'].forEach(i=>document.getElementById(i).value='');
   document.getElementById('fOffline').checked=false;
+  document.getElementById('fPhysical').checked=false;
   document.getElementById('deleteBtn').style.display='none';
   paintSegs(); openSheet('addSheet');
 }
@@ -490,6 +527,7 @@ function openEdit(id){
   document.getElementById('fUrl').value=it.asin||it.url;
   document.getElementById('fTags').value=(it.tags||[]).join(', ');
   document.getElementById('fOffline').checked=!!it.offline;
+  document.getElementById('fPhysical').checked=!!it.physical;
   document.getElementById('deleteBtn').style.display='block';
   paintSegs(); openSheet('addSheet');
 }
@@ -498,15 +536,17 @@ function pickPrio(p){ fPrio=p; paintSegs(); }
 function paintSegs(){
   document.querySelectorAll('#typeSegs .seg').forEach(s=>s.classList.toggle('on', s.dataset.v===fType));
   document.querySelectorAll('#prioSegs .seg').forEach(s=>s.classList.toggle('on', Number(s.dataset.v)===fPrio));
+  document.getElementById('physicalRow').style.display = fType==='book' ? 'block' : 'none';
 }
 function saveItem(){
   const title = document.getElementById('fTitle').value.trim();
   if(!title){ toast('Needs a title'); return; }
   const raw = document.getElementById('fUrl').value.trim();
   const isAsin = /^B[0-9A-Z]{9}$/.test(raw);
+  const physical = fType==='book' && document.getElementById('fPhysical').checked;
   const fields = {
     type:fType, title, source:document.getElementById('fSource').value.trim(),
-    url:isAsin?'':raw, asin:isAsin?raw:'',
+    url:isAsin?'':raw, asin:isAsin?raw:'', physical,
     tags:document.getElementById('fTags').value.split(',').map(s=>s.trim()).filter(Boolean),
     offline:document.getElementById('fOffline').checked, prio:fPrio
   };
@@ -563,6 +603,7 @@ function doImport(){
     });
     added++;
   }
+  S.lastSync = Date.now();
   persist(); render(); closeSheets();
   toast(added+' new item'+(added===1?'':'s')+' imported');
 }
